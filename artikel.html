@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>CRUD Artikel - Fetch API</title>
+
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background: #f1f5f9;
+            padding: 25px;
+        }
+
+        .container {
+            max-width: 850px;
+            margin: auto;
+            background: white;
+            padding: 25px;
+            border-radius: 10px;
+        }
+
+        input, textarea, button {
+            width: 100%;
+            padding: 10px;
+            margin: 7px 0;
+            box-sizing: border-box;
+        }
+
+        button {
+            background: #2563eb;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+        }
+
+        .artikel {
+            border: 1px solid #ddd;
+            padding: 15px;
+            margin-top: 15px;
+            border-radius: 8px;
+        }
+
+        .hapus {
+            background: #dc2626;
+        }
+
+        .edit {
+            background: #16a34a;
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="container">
+
+    <h1>Manajemen Artikel</h1>
+    <p>REST API menggunakan Fetch AJAX</p>
+
+    <h2>Form Artikel</h2>
+
+    <form id="formArtikel">
+        <input type="hidden" id="id">
+
+        <input
+            type="text"
+            id="judul"
+            placeholder="Masukkan judul artikel"
+            required
+        >
+
+        <textarea
+            id="isi"
+            placeholder="Masukkan isi artikel"
+            required
+        ></textarea>
+
+        <button type="submit">Simpan Artikel</button>
+        <button type="button" onclick="resetForm()">Batal Edit</button>
+    </form>
+
+    <hr>
+
+    <h2>Daftar Artikel</h2>
+
+    <div id="hasil">Memuat data...</div>
+
+</div>
+
+<script>
+
+const API = "api/artikel.php";
+
+async function tampilkanArtikel() {
+
+    const hasil = document.getElementById("hasil");
+
+    try {
+
+        const response = await fetch(API);
+        const result = await response.json();
+
+        if (!response.ok || !result.success) {
+            throw new Error(result.message || "Gagal mengambil data");
+        }
+
+        hasil.innerHTML = "";
+
+        result.data.forEach(artikel => {
+
+            hasil.innerHTML += `
+                <div class="artikel">
+
+                    <h3>${escapeHTML(artikel.judul)}</h3>
+
+                    <p>${escapeHTML(artikel.isi)}</p>
+
+                    <small>ID: ${artikel.id}</small>
+
+                    <button class="edit"
+                        onclick="editArtikel(${artikel.id})">
+                        Edit
+                    </button>
+
+                    <button class="hapus"
+                        onclick="hapusArtikel(${artikel.id})">
+                        Hapus
+                    </button>
+
+                </div>
+            `;
+
+        });
+
+        if (result.data.length === 0) {
+            hasil.textContent = "Belum ada artikel.";
+        }
+
+    } catch (error) {
+        hasil.textContent = error.message;
+    }
+}
+
+function escapeHTML(text) {
+    const div = document.createElement("div");
+    div.textContent = text;
+    return div.innerHTML;
+}
+
+document.getElementById("formArtikel").addEventListener("submit", async function(e) {
+
+    e.preventDefault();
+
+    const id = document.getElementById("id").value;
+    const judul = document.getElementById("judul").value.trim();
+    const isi = document.getElementById("isi").value.trim();
+
+    const method = id ? "PUT" : "POST";
+
+    try {
+
+        const response = await fetch(API, {
+            method: method,
+            headers: {
+                "Content-Type": "application/json"
+            },
+            body: JSON.stringify({ judul, isi })
+        });
+
+        const result = await response.json();
+
+        alert(result.message || "Permintaan selesai.");
+
+        if (response.ok && result.success) {
+            resetForm();
+            tampilkanArtikel();
+        }
+
+    } catch (error) {
+        alert("Terjadi kesalahan: " + error.message);
+    }
+
+});
+
+async function editArtikel(id) {
+
+    try {
+
+        const response = await fetch(API + "?id=" + id);
+        const result = await response.json();
+
+        if (!response.ok || !result.success) {
+            throw new Error(result.message || "Gagal mengambil artikel");
+        }
+
+        const artikel = result.data;
+
+        document.getElementById("id").value = artikel.id;
+        document.getElementById("judul").value = artikel.judul;
+        document.getElementById("isi").value = artikel.isi;
+
+        window.scrollTo(0, 0);
+
+    } catch (error) {
+        alert(error.message);
+    }
+}
+
+async function hapusArtikel(id) {
+
+    if (!confirm("Yakin ingin menghapus artikel ini?")) {
+        return;
+    }
+
+    try {
+
+        const response = await fetch(API + "?id=" + id, {
+            method: "DELETE"
+        });
+
+        const result = await response.json();
+
+        alert(result.message || "Permintaan selesai.");
+
+        if (response.ok && result.success) {
+            tampilkanArtikel();
+        }
+
+    } catch (error) {
+        alert(error.message);
+    }
+}
+
+function resetForm() {
+    document.getElementById("formArtikel").reset();
+    document.getElementById("id").value = "";
+}
+
+tampilkanArtikel();
+
+</script>
+
+</body>
+</html>
